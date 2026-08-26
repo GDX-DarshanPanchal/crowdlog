@@ -15,7 +15,8 @@ from src.ticket_matcher import extract_tickets
 def settings():
     return {
         "resource_group": "GDX", "resource_aliases": {"Panchal Darshan": "Darshan"},
-        "task_type_aliases": {"EC Operation Support": "Operations"},
+        "task_type_aliases": {"EC Operation Support": "Operations",
+                              "Maintenance and monitoring of ADC application": "Maintenance"},
         "billable_rules": {"Operations": "Billable", "Maintenance": "Billable as Revenue Share",
                            "Additional Development": "Billable as Revenue Share"},
         "allowed_statuses": ["In Progress", "UAT", "Live"], "default_status": "In Progress",
@@ -34,6 +35,9 @@ def test_ticket_extraction(value, expected):
 def test_rules(settings):
     assert hours(Decimal(1110)) == Decimal("18.5")
     assert normalize_task("EC Operation Support", settings) == "Operations"
+    assert normalize_task("EC Operation support", settings) == "Operations"
+    assert normalize_task("Maintenance and monitoring of ADC application", settings) == "Maintenance"
+    assert normalize_task("Additional Development", settings) == "Additional Development"
     assert settings["billable_rules"] == {"Operations": "Billable", "Maintenance": "Billable as Revenue Share",
                                            "Additional Development": "Billable as Revenue Share"}
     assert normalize_billable("NON BILLABLE") == "Non-Billable"

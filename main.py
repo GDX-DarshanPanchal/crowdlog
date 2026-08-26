@@ -41,7 +41,7 @@ def run(args: argparse.Namespace) -> list[Path]:
     if args.month and not __import__("re").fullmatch(r"\d{4}-(0[1-9]|1[0-2])", args.month):
         raise ValueError("--month must use YYYY-MM, for example 2026-07.")
     settings = load_settings(args.config)
-    clients, client_reviews = read_clients(client)
+    clients, client_reviews = read_clients(client, settings)
     work, work_reviews = read_work(crowdlog, settings)
     months = sorted({entry.work_date.strftime("%Y-%m") for entry in work})
     if args.month:

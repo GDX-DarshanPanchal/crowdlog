@@ -68,6 +68,23 @@ files are processed locally. Temporary copies are deleted after processing, and 
 are also retained in the extracted folder's `output` directory. There is no database, Jira API,
 external AI service, or API key.
 
+## Client task rules
+
+When the same Jira ticket appears more than once in the Client file, the application compares the
+**Task** values. If every occurrence maps to the same business task, it uses the last Client row as
+the current title/date reference and does not report a duplicate conflict. If the Tasks differ, the
+ticket remains in **Review Needed** so the application does not guess.
+
+The configured report mappings are:
+
+| Client Task | Crowdlog Task | Result Task |
+| --- | --- | --- |
+| Additional Development | Additional Development | Additional Development |
+| Maintenance and monitoring of ADC application | Maintenance | Maintenance |
+| EC Operation Support | EC Operation support | Operations |
+
+Rows with **Missing Jira Ticket** are unchanged and remain in **Review Needed**.
+
 ## Other supported options
 
 The project still includes optional Codespaces (`.devcontainer`) and Render (`render.yaml`)
