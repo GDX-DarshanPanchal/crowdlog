@@ -83,7 +83,10 @@ The configured report mappings are:
 | Maintenance and monitoring of ADC application | Maintenance | Maintenance |
 | EC Operation Support | EC Operation support | Operations |
 
-Rows with **Missing Jira Ticket** are unchanged and remain in **Review Needed**.
+Rows with **Missing Jira Ticket** are unchanged and remain in **Review Needed**. The full input
+review list is included in every workbook generated from an upload, including when the upload spans
+multiple months. If a month contains only rows without Jira tickets, the application still creates
+that month's workbook with an empty **Monthly Report** and those rows in **Review Needed**.
 
 ## Other supported options
 

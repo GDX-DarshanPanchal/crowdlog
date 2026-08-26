@@ -43,7 +43,11 @@ def run(args: argparse.Namespace) -> list[Path]:
     settings = load_settings(args.config)
     clients, client_reviews = read_clients(client, settings)
     work, work_reviews = read_work(crowdlog, settings)
-    months = sorted({entry.work_date.strftime("%Y-%m") for entry in work})
+    work_months = {entry.work_date.strftime("%Y-%m") for entry in work}
+    # A month containing only unsafe rows (for example, every row is missing a
+    # Jira key) still needs a workbook so those rows are never lost.
+    review_months = {_review_month(item.date) for item in work_reviews if item.date}
+    months = sorted(work_months | {month for month in review_months if month})
     if args.month:
         months = [args.month]
     if not months:
@@ -51,9 +55,10 @@ def run(args: argparse.Namespace) -> list[Path]:
     outputs: list[Path] = []
     for month in months:
         rows, processing_reviews = aggregate(work, clients, settings, month)
-        relevant_work_reviews = [r for r in work_reviews if not r.date or _review_month(r.date) == month]
         output = unique_output(args.output_dir, month)
-        write_report(output, rows, [*client_reviews, *relevant_work_reviews, *processing_reviews], settings)
+        # Keep the complete input review list in every generated workbook. This
+        # favors visibility over deduplication when one upload spans many months.
+        write_report(output, rows, [*client_reviews, *work_reviews, *processing_reviews], settings)
         outputs.append(output)
     return outputs
 
