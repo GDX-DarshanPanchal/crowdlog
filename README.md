@@ -64,9 +64,19 @@ problem.
 ## What stays on your computer
 
 The local address `127.0.0.1` is accessible only from the computer running the application. Input
-files are processed locally. Temporary copies are deleted after processing, and generated reports
-are also retained in the extracted folder's `output` directory. There is no database, Jira API,
-external AI service, or API key.
+files are processed locally. The browser workflow is stateless: it deletes temporary input and
+output files immediately after processing, holds the generated workbook only in memory until its
+one-time download, and removes that download from memory after it is used. Closing the application
+also clears anything still held in memory.
+
+The application does not read reports from earlier runs, does not combine current data with earlier
+data, and does not learn from uploaded files. There is no database, history, tracking, Jira API,
+external AI service, or API key. The three sample workbooks in the repository are examples of file
+structure only; they are not loaded during normal processing unless a user explicitly selects one.
+
+The advanced command-line workflow still writes a requested report to its output directory because
+that is the purpose of a command-line export. This does not affect the normal browser workflow used
+by coworkers.
 
 ## Client task rules
 

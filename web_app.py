@@ -27,23 +27,22 @@ HOST = os.environ.get("HOST", "0.0.0.0" if IN_CODESPACES else "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8080" if IN_CODESPACES else "8765"))
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 PROJECT_DIR = Path(__file__).resolve().parent
-OUTPUT_DIR = PROJECT_DIR / "output"
-DOWNLOADS: dict[str, Path] = {}
+DOWNLOADS: dict[str, tuple[str, bytes]] = {}
 DOWNLOADS_LOCK = threading.Lock()
 
 
-def page(message: str = "", downloads: list[Path] | None = None) -> bytes:
+def page(message: str = "", downloads: list[tuple[str, bytes]] | None = None) -> bytes:
     """Create the deliberately plain application page."""
     result = ""
     if message:
         result += f"<p><strong>{html.escape(message)}</strong></p>"
     if downloads:
         result += "<p>Your report is ready:</p><ul>"
-        for path in downloads:
+        for filename, content in downloads:
             token = secrets.token_urlsafe(24)
             with DOWNLOADS_LOCK:
-                DOWNLOADS[token] = path
-            result += f'<li><a href="/download/{token}/{quote(path.name)}">Download {html.escape(path.name)}</a></li>'
+                DOWNLOADS[token] = (filename, content)
+            result += f'<li><a href="/download/{token}/{quote(filename)}">Download {html.escape(filename)}</a></li>'
         result += "</ul><p>Open the workbook and check the Review Needed worksheet.</p>"
     stop_form = ('<form method="post" action="/shutdown"><p><button type="submit">Stop Application</button></p></form>'
                  if HOST in {"127.0.0.1", "localhost"} else "")
@@ -78,7 +77,7 @@ def parse_uploads(content_type: str, body: bytes) -> dict[str, tuple[str, bytes]
     return uploads
 
 
-def process_uploads(uploads: dict[str, tuple[str, bytes]]) -> list[Path]:
+def process_uploads(uploads: dict[str, tuple[str, bytes]]) -> list[tuple[str, bytes]]:
     """Validate, temporarily save, and process browser uploads."""
     if "crowdlog" not in uploads or "client" not in uploads:
         raise ValueError("Please select both the Crowdlog file and the Client/JIRA file.")
@@ -95,12 +94,16 @@ def process_uploads(uploads: dict[str, tuple[str, bytes]]) -> list[Path]:
             path = temporary / f"{field}{suffix}"
             path.write_bytes(contents)
             paths[field] = path
+        output_dir = temporary / "output"
         arguments = SimpleNamespace(
             crowdlog=paths["crowdlog"], client=paths["client"], month=None,
-            input_dir=PROJECT_DIR / "input", output_dir=OUTPUT_DIR,
+            input_dir=temporary, output_dir=output_dir,
             config=PROJECT_DIR / "config" / "settings.json",
         )
-        return run(arguments)
+        outputs = run(arguments)
+        # Hold the finished workbook only in memory for its one-time download.
+        # The temporary input and output files are removed in the finally block.
+        return [(path.name, path.read_bytes()) for path in outputs]
     finally:
         shutil.rmtree(temporary, ignore_errors=True)
 
@@ -119,11 +122,13 @@ class Handler(BaseHTTPRequestHandler):
             token = parts[0]
             filename = Path(unquote(parts[1])).name if len(parts) == 2 else ""
             with DOWNLOADS_LOCK:
-                path = DOWNLOADS.get(token)
-            if path and path.is_file() and path.name == filename and path.suffix.lower() == ".xlsx":
-                self._send(200, path.read_bytes(),
+                download = DOWNLOADS.get(token)
+            if download and download[0] == filename and filename.lower().endswith(".xlsx"):
+                self._send(200, download[1],
                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                            f'attachment; filename="{filename}"')
+                with DOWNLOADS_LOCK:
+                    DOWNLOADS.pop(token, None)
                 return
         self._send(404, page("That page or report was not found."), "text/html; charset=utf-8")
 
@@ -164,7 +169,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    OUTPUT_DIR.mkdir(exist_ok=True)
     browser_host = "127.0.0.1" if HOST == "0.0.0.0" else HOST
     address = f"http://{browser_host}:{PORT}"
     server = ThreadingHTTPServer((HOST, PORT), Handler)

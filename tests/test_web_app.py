@@ -1,5 +1,7 @@
 import importlib
 
+from pathlib import Path
+
 import pytest
 
 from web_app import HOST, PORT, page, parse_uploads, process_uploads
@@ -37,6 +39,25 @@ def test_parse_browser_uploads():
 def test_processing_requires_both_uploads():
     with pytest.raises(ValueError, match="select both"):
         process_uploads({})
+
+
+def test_processing_returns_in_memory_download_and_removes_temporary_files(monkeypatch):
+    temporary_roots: list[Path] = []
+
+    def fake_run(arguments):
+        temporary_roots.append(arguments.input_dir)
+        arguments.output_dir.mkdir()
+        report = arguments.output_dir / "2026-08_monthly_report.xlsx"
+        report.write_bytes(b"workbook bytes")
+        return [report]
+
+    monkeypatch.setattr("web_app.run", fake_run)
+    uploads = {
+        "crowdlog": ("crowdlog.csv", b"crowdlog data"),
+        "client": ("client.csv", b"client data"),
+    }
+    assert process_uploads(uploads) == [("2026-08_monthly_report.xlsx", b"workbook bytes")]
+    assert temporary_roots and not temporary_roots[0].exists()
 
 
 def test_default_local_server_address():
