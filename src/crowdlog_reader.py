@@ -39,8 +39,9 @@ def read_work(path: Path, settings: dict) -> tuple[list[WorkEntry], list[ReviewI
         if not billable:
             reason = reason or "Unknown Billable Status"
         if reason:
-            reviews.append(ReviewItem(reason, "Crowdlog", number, employee, str(row.get("timesheet_date") or ""), ticket or "",
-                                      "Record was not safe to process", str(row)))
+            reviews.append(ReviewItem(reason, "Crowdlog", number, employee, date or str(row.get("timesheet_date") or ""),
+                                      ticket or "", "Record was not safe to process", str(row),
+                                      memo=str(row.get("memo") or "")))
             # A sample export can lack a business task field. Matching Client task is handled later,
             # but all other structural errors prevent safe processing.
             if reason != "Unknown Crowdlog Task Type":

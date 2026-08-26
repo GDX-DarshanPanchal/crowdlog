@@ -11,7 +11,8 @@ from .models import ReportRow, ReviewItem
 HEADERS = ["Resource", "Week no_", "Date", "Resource", "Ticket", "Issue", "Action to Check", "Resolution",
            "Log", "Issue Log Date", "Start Date", "End Date/ Resolved date", "Status", "Final log", "Task type",
            "Billable status", "Suggested Task type", "Suggested Billable status"]
-REVIEW_HEADERS = ["Reason", "Source", "Source Row", "Employee", "Date", "Ticket", "Details", "Original Data"]
+REVIEW_HEADERS = ["Reason", "Source", "Source Row", "Employee", "Timesheet Date", "Ticket", "Memo", "Details",
+                  "Original Data"]
 
 
 def unique_output(folder: Path, month: str) -> Path:
@@ -54,11 +55,15 @@ def write_report(path: Path, rows: list[ReportRow], reviews: list[ReviewItem], s
     review.append(REVIEW_HEADERS)
     for item in reviews:
         review.append([item.reason, item.source, item.row, item.employee, item.date, item.ticket,
-                       item.details, item.original_data])
+                       item.memo, item.details, item.original_data])
     _format_sheet(review, REVIEW_HEADERS, Font, PatternFill, Alignment, get_column_letter)
-    review.column_dimensions["H"].width = 70
+    review.column_dimensions["G"].width = 45
+    review.column_dimensions["H"].width = 45
+    review.column_dimensions["I"].width = 70
     for row in review.iter_rows(min_row=2):
-        row[7].alignment = Alignment(wrap_text=True, vertical="top")
+        row[4].number_format = "DD-MMM-YYYY"
+        for index in (6, 7, 8):
+            row[index].alignment = Alignment(wrap_text=True, vertical="top")
     workbook.save(path)
 
 

@@ -43,6 +43,10 @@ def run(args: argparse.Namespace) -> list[Path]:
     settings = load_settings(args.config)
     clients, client_reviews = read_clients(client, settings)
     work, work_reviews = read_work(crowdlog, settings)
+    referenced_tickets = {entry.ticket for entry in work} | {item.ticket for item in work_reviews if item.ticket}
+    # The Client file is reference data. Its standalone quality issues matter
+    # only when the current Crowdlog upload actually refers to that ticket.
+    relevant_client_reviews = [item for item in client_reviews if item.ticket in referenced_tickets]
     work_months = {entry.work_date.strftime("%Y-%m") for entry in work}
     # A month containing only unsafe rows (for example, every row is missing a
     # Jira key) still needs a workbook so those rows are never lost.
@@ -58,7 +62,7 @@ def run(args: argparse.Namespace) -> list[Path]:
         output = unique_output(args.output_dir, month)
         # Keep the complete input review list in every generated workbook. This
         # favors visibility over deduplication when one upload spans many months.
-        write_report(output, rows, [*client_reviews, *work_reviews, *processing_reviews], settings)
+        write_report(output, rows, [*relevant_client_reviews, *work_reviews, *processing_reviews], settings)
         outputs.append(output)
     return outputs
 

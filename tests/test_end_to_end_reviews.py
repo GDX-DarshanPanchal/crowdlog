@@ -44,7 +44,9 @@ def test_same_task_duplicate_is_reported_and_missing_ticket_is_preserved(tmp_pat
     client.write_text(
         "No_,Task,Ticket,Task Title,Ticket Logged Date,Start Date,End Date\n"
         "1,EC Operation Support,OEB-1212,Old issue,09-Mar-26,09-Mar-26,10-Mar-26\n"
-        "2,EC Operation support,OEB-1212,Current issue,13-Apr-26,13-Apr-26,14-Apr-26\n",
+        "2,EC Operation support,OEB-1212,Current issue,13-Apr-26,13-Apr-26,14-Apr-26\n"
+        "3,Additional Development,OEB-1246,Unused development,13-Apr-26,13-Apr-26,14-Apr-26\n"
+        "4,Maintenance and monitoring of ADC application,OEB-1246,Unused maintenance,14-Apr-26,14-Apr-26,15-Apr-26\n",
         encoding="utf-8",
     )
 
@@ -59,6 +61,8 @@ def test_same_task_duplicate_is_reported_and_missing_ticket_is_preserved(tmp_pat
     assert len(reviews) == 1
     assert reviews[0][0] == "Missing Jira Ticket"
     assert reviews[0][2] == 3
+    assert reviews[0][4].strftime("%Y-%m-%d") == "2026-08-04"
+    assert reviews[0][6] == "OEB Monthly Closing file"
 
 
 def test_month_with_only_missing_tickets_still_gets_review_workbook(tmp_path: Path):

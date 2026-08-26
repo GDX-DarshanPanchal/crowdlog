@@ -41,6 +41,7 @@ class ReviewItem:
     ticket: str = ""
     details: str = ""
     original_data: str = ""
+    memo: str = ""
 
 
 @dataclass

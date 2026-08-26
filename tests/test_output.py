@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from src.models import ClientTicket, ReportRow
-from src.report_generator import HEADERS, write_report
+from src.report_generator import HEADERS, REVIEW_HEADERS, write_report
 
 openpyxl = __import__("pytest").importorskip("openpyxl")
 load_workbook = openpyxl.load_workbook
@@ -29,3 +29,4 @@ def test_output_contract(tmp_path):
     assert sheet.cell(2, 15).value == "Operations"
     assert sheet.cell(2, 17).value == "Operations"
     assert isinstance(sheet.cell(2, 3).value, (date, __import__("datetime").datetime))
+    assert [cell.value for cell in workbook["Review Needed"][1]] == REVIEW_HEADERS

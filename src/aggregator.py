@@ -20,7 +20,8 @@ def aggregate(entries: list[WorkEntry], clients: dict[str, ClientTicket], settin
         client = clients.get(entry.ticket)
         if not client:
             reviews.append(ReviewItem("Client Ticket Not Found", "Crowdlog", entry.source_row, entry.employee,
-                                      str(entry.work_date), entry.ticket, "No exact Client/JIRA match", str(entry.raw)))
+                                      entry.work_date, entry.ticket, "No exact Client/JIRA match", str(entry.raw),
+                                      memo=entry.memo))
             continue
         client_task = normalize_task(client.task, settings)
         if not client_task:
@@ -40,9 +41,15 @@ def aggregate(entries: list[WorkEntry], clients: dict[str, ClientTicket], settin
         tasks = {e.task_type for e in group}
         statuses = {e.billable_status for e in group}
         if len(tasks) > 1:
-            reviews.append(ReviewItem("Conflicting Crowdlog Task Types", "Crowdlog", ", ".join(str(e.source_row) for e in group), employee, ticket=ticket, details=", ".join(sorted(tasks))))
+            reviews.append(ReviewItem("Conflicting Crowdlog Task Types", "Crowdlog", ", ".join(str(e.source_row) for e in group),
+                                      employee, min(e.work_date for e in group), ticket,
+                                      details=", ".join(sorted(tasks)),
+                                      memo=" | ".join(dict.fromkeys(e.memo for e in group if e.memo))))
         if len(statuses) > 1:
-            reviews.append(ReviewItem("Conflicting Billable Statuses", "Crowdlog", ", ".join(str(e.source_row) for e in group), employee, ticket=ticket, details=", ".join(sorted(statuses))))
+            reviews.append(ReviewItem("Conflicting Billable Statuses", "Crowdlog", ", ".join(str(e.source_row) for e in group),
+                                      employee, min(e.work_date for e in group), ticket,
+                                      details=", ".join(sorted(statuses)),
+                                      memo=" | ".join(dict.fromkeys(e.memo for e in group if e.memo))))
         # Split conflicts so every minute remains visible and no value is silently selected.
         splits: dict[tuple[str, str], list[WorkEntry]] = defaultdict(list)
         for entry in group:

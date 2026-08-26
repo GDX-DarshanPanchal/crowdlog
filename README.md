@@ -98,6 +98,10 @@ review list is included in every workbook generated from an upload, including wh
 multiple months. If a month contains only rows without Jira tickets, the application still creates
 that month's workbook with an empty **Monthly Report** and those rows in **Review Needed**.
 
+The application does not report problems found only in the Client reference file when the current
+Crowdlog upload never mentions that Jira ticket. Review rows now show **Source Row**, **Timesheet
+Date**, **Ticket**, and **Memo** as separate columns so coworkers do not need to decode Original Data.
+
 ## Other supported options
 
 The project still includes optional Codespaces (`.devcontainer`) and Render (`render.yaml`)
