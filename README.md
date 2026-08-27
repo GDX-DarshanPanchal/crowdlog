@@ -1,263 +1,115 @@
-# Crowdlog Monthly Report Automation - Version 1
+# Crowdlog Monthly Reporting
 
-This project automates end-of-month Crowdlog entries with descriptions for OEB.
+## HOW TO USE ON WINDOWS — DOWNLOAD THE ZIP
 
-## Version 1 Features
+You do not need GitHub Codespaces, a pull request, a branch merge, or Copilot.
 
-- Reads Crowdlog XLSX export
-- Reads Client/JIRA XLSX reference file
-- Extracts JIRA tickets from Crowdlog memos using regex pattern matching
-- Matches Crowdlog entries to Client data by JIRA ticket
-- Groups entries by Month + Employee + Ticket
-- Generates monthly reporting XLSX with 18 columns
-- Validates input files and produces clear error messages
-- Produces "Review Needed" worksheet for records that cannot be automatically matched
-- Supports both plain-text and hyperlinked JIRA tickets in Client file
+### Download
 
-## Project Structure
+1. On GitHub, select the branch named **`crowdlog-ready-local`**.
+2. Press the green **Code** button.
+3. Press **Download ZIP**.
+4. Open your Downloads folder.
+5. Right-click the downloaded ZIP and select **Extract All**.
+6. Open the extracted folder. Do not run the application from inside the ZIP preview.
 
-```
-crowdlog/
-├── src/
-│   ├── __init__.py
-│   ├── config.py              # Configuration and constants
-│   ├── input_reader.py        # Read XLSX input files with validation
-│   ├── ticket_extractor.py    # Extract JIRA tickets from memo
-│   ├── matcher.py             # Match Crowdlog to Client data
-│   ├── aggregator.py          # Group and aggregate by Month/Employee/Ticket
-│   ├── categorizer.py         # Normalize task types and billable status
-│   ├── report_generator.py    # Generate output XLSX
-│   ├── exceptions.py          # Custom exceptions
-│   └── utils.py               # Utility functions
-├── tests/
-│   ├── __init__.py
-│   ├── test_ticket_extractor.py
-│   ├── test_matcher.py
-│   ├── test_categorizer.py
-│   ├── test_aggregator.py
-│   └── test_report_generator.py
-├── run.py                      # Main entry point
-├── run.sh                      # Linux/Mac run script
-├── run.bat                     # Windows run script
-├── requirements.txt            # Python dependencies
-└── README.md                   # This file
+### Start
 
-## Requirements
+1. Double-click **`START_CROWDLOG.bat`**.
+2. The first run checks for the Excel package and installs it automatically if it is missing.
+3. Your browser opens at **http://127.0.0.1:8765**.
+4. Under **Crowdlog file**, press **Choose File** and select the Crowdlog export.
+5. Under **Client/JIRA file**, press **Choose File** and select the reference file.
+6. Press **Process**.
+7. Press the download link when the report is ready.
+8. Open the workbook and check the **Review Needed** worksheet.
+9. When finished, return to the Crowdlog page and press **Stop Application**.
 
-- Python 3.8 or higher
-- openpyxl (for reading/writing XLSX files)
-- Optional: pandas (for additional validation)
+Keep the extracted folder. Next time, only double-click `START_CROWDLOG.bat` again. You do not need
+to download the ZIP every month unless a newer version is released.
 
-## Installation
+### If Windows blocks the batch file
 
-1. Clone the repository
-2. Install dependencies:
-   ```
-   pip install -r requirements.txt
-   ```
+If Windows displays a protection message, select **More info** and then **Run anyway**, but only if
+you downloaded the ZIP from your trusted Crowdlog repository. Some company computers prevent all
+batch files; in that case, your IT administrator must allow the file.
 
-## Usage
+### If the browser says it cannot connect
 
-### Windows
+Wait five seconds and refresh the page. If it still does not open, close all browser tabs for
+`127.0.0.1:8765`, double-click `START_CROWDLOG.bat` again, and reopen
+**http://127.0.0.1:8765**.
+
+### If Windows says “Python was not found” or opens the Microsoft Store
+
+This message is not caused by the internet connection. Windows has a built-in Microsoft Store
+shortcut named `python`, and that shortcut can be found even when the real Python installation is
+not available through the Windows PATH.
+
+The updated launcher tries the official Python launcher (`py -3`), `python`, and `python3`, and
+verifies that the command really starts Python 3.11 or newer. If none works:
+
+1. Download Python from **https://www.python.org/downloads/windows/**.
+2. Start the installer.
+3. On its first screen, select **Add python.exe to PATH**.
+4. Complete the installation.
+5. Restart Windows.
+6. Double-click `START_CROWDLOG.bat` again.
+
+If Python is already listed under Windows **Installed apps**, choose **Modify**, then enable the
+Python launcher and the option that adds Python to environment variables. The launcher now reports
+package-installation errors separately instead of incorrectly calling every failure an internet
+problem.
+
+## What stays on your computer
+
+The local address `127.0.0.1` is accessible only from the computer running the application. Input
+files are processed locally. The browser workflow is stateless: it deletes temporary input and
+output files immediately after processing, holds the generated workbook only in memory until its
+one-time download, and removes that download from memory after it is used. Closing the application
+also clears anything still held in memory.
+
+The application does not read reports from earlier runs, does not combine current data with earlier
+data, and does not learn from uploaded files. There is no database, history, tracking, Jira API,
+external AI service, or API key. The three sample workbooks in the repository are examples of file
+structure only; they are not loaded during normal processing unless a user explicitly selects one.
+
+The advanced command-line workflow still writes a requested report to its output directory because
+that is the purpose of a command-line export. This does not affect the normal browser workflow used
+by coworkers.
+
+## Client task rules
+
+When the same Jira ticket appears more than once in the Client file, the application compares the
+**Task** values. If every occurrence maps to the same business task, it uses the last Client row as
+the current title/date reference and does not report a duplicate conflict. If the Tasks differ, the
+ticket remains in **Review Needed** so the application does not guess.
+
+The configured report mappings are:
+
+| Client Task | Crowdlog Task | Result Task |
+| --- | --- | --- |
+| Additional Development | Additional Development | Additional Development |
+| Maintenance and monitoring of ADC application | Maintenance | Maintenance |
+| EC Operation Support | EC Operation support | Operations |
+
+Rows with **Missing Jira Ticket** are unchanged and remain in **Review Needed**. The full input
+review list is included in every workbook generated from an upload, including when the upload spans
+multiple months. If a month contains only rows without Jira tickets, the application still creates
+that month's workbook with an empty **Monthly Report** and those rows in **Review Needed**.
+
+The application does not report problems found only in the Client reference file when the current
+Crowdlog upload never mentions that Jira ticket. Review rows now show **Source Row**, **Timesheet
+Date**, **Ticket**, and **Memo** as separate columns so coworkers do not need to decode Original Data.
+
+## Other supported options
+
+The project still includes optional Codespaces (`.devcontainer`) and Render (`render.yaml`)
+configuration, but neither is needed for the ZIP workflow.
+
+For developers, command-line processing remains available:
+
 ```bash
-run.bat <crowdlog.xlsx> <client.xlsx> <output.xlsx> [--config config.json]
+python main.py --crowdlog path/to/crowdlog.xlsx --client path/to/client.xlsx
+python -m pytest
 ```
-
-### Linux/Mac
-```bash
-./run.sh <crowdlog.xlsx> <client.xlsx> <output.xlsx> [--config config.json]
-```
-
-### Python (Direct)
-```bash
-python run.py <crowdlog.xlsx> <client.xlsx> <output.xlsx> [--config config.json]
-```
-
-## Example
-
-```bash
-python run.py crowdlog_sample.xlsx client_sample.xlsx monthly_report_output.xlsx
-```
-
-## Output Format
-
-The application generates an XLSX workbook with these exact 18 columns in order:
-
-1. Resource (organization, default: "GDX")
-2. Week no_ (W1, W2, W3, etc.)
-3. Date (earliest Crowdlog date in group, format: DD-MMM-YY)
-4. Resource (employee name from Crowdlog member_name)
-5. Ticket (JIRA ticket extracted from Crowdlog memo)
-6. Issue (from Client Task Title)
-7. Action to Check (aggregated work dates + bullet-point memo items)
-8. Resolution (JIRA ticket, e.g., OEB-1318)
-9. Log (calculated hours = sum of minutes / 60)
-10. Issue Log Date (from Client Ticket Logged Date)
-11. Start Date (earliest start date from Client, format: DD-MMM-YY)
-12. End Date/ Resolved date (from Client End Date, format: DD-MMM-YY)
-13. Status (In Progress, UAT, or Live; defaults to "In Progress")
-14. Final log (calculated hours = sum of minutes / 60)
-15. Task type (normalized from Client Task value)
-16. Billable status (from Crowdlog Billable status:name)
-17. Suggested Task type (recommended based on Client Task; blank if Non-Billable)
-18. Suggested Billable status (recommended based on Task Type; blank if Non-Billable)
-
-Note: Columns 1 and 4 are both named "Resource" intentionally.
-
-## Processing Logic
-
-### 1. Input Validation
-- Verify Crowdlog file has required columns (timesheet_date, member_name, memo, minutes, etc.)
-- Verify Client file has required columns (Ticket, Task, Task Title, Start Date, End Date)
-- Report clear errors if required fields are missing
-
-### 2. JIRA Ticket Extraction
-- Search Crowdlog memo field for pattern: `OEB-XXXX` (e.g., OEB-1318)
-- Also check: Ticket number:name, task:Ticket number:name (only if they match JIRA pattern)
-- Ignore non-JIRA values like "x" or "3H42OZ"
-- If no valid ticket found → send record to "Review Needed" worksheet
-
-### 3. Crowdlog-Client Matching
-- Extract JIRA ticket from Crowdlog memo
-- Look up ticket in Client file Ticket column
-- If found → Link Client data (Task, Task Title, dates)
-- If not found → Send record to "Review Needed" worksheet
-
-### 4. Task Type Mapping
-- Get Client Task value (e.g., "EC Operation Support")
-- Normalize to standard task type:
-  - "EC Operation Support" → "Operations"
-  - "Operations" → "Operations"
-  - "Maintenance" → "Maintenance"
-  - "Additional Development" → "Additional Development"
-  - Unknown values → Send to "Review Needed" worksheet
-- Do NOT use Crowdlog Process:name as task type
-
-### 5. Billable Status Handling
-- Use Crowdlog "Billable status:name" as primary
-- Fallback to "task:Billable status:name" if primary is empty
-- **IMPORTANT: Non-Billable Exception**
-  - If Crowdlog Billable status is "Non-Billable", respect that decision
-  - Output: Billable status = "Non-Billable"
-  - Leave Suggested Task type and Suggested Billable status BLANK
-  - Do NOT suggest changing to Billable
-
-### 6. Grouping and Aggregation
-- Group records by: Reporting Month + Employee + JIRA Ticket
-- Sum all minutes for the group
-- Calculate hours: sum_minutes / 60
-- Both Log and Final log = calculated hours
-- Select earliest timesheet_date as group Date
-- Combine unique work dates for Action to Check (format: MM/DD, MM/DD, ...)
-- Aggregate memo items as bullet points
-
-### 7. Action to Check Format
-- First line: Unique work dates, sorted chronologically, formatted as MM/DD
-  Example: `07/13, 07/15, 07/16, 07/17, 07/22, 07/27, 07/30`
-- Following lines: Bullet points from Crowdlog memos
-  - Remove redundant JIRA ticket prefixes
-  - Remove exact duplicate descriptions
-  - Do NOT invent activities
-
-### 8. Week Number Calculation
-- Calculate week within reporting month
-- Monday-Sunday weeks
-- First partial week containing month start = W1
-- Example for July 2026:
-  - 01-Jul to 05-Jul = W1
-  - 06-Jul to 12-Jul = W2
-  - 13-Jul to 19-Jul = W3
-  - 20-Jul to 26-Jul = W4
-  - 27-Jul onward = W5
-
-### 9. Status Assignment
-- Version 1: Use "In Progress" as default
-- Do NOT infer from memo keywords (UAT, PROD, etc.)
-- Future versions can expand status rules
-
-### 10. Suggestions
-- Suggested Task type: From Client Task value normalization
-- Suggested Billable status: Based on Task Type
-  - Operations → Billable
-  - Maintenance → Billable as Revenue Share
-  - Additional Development → Billable as Revenue Share
-- **Exception: If Crowdlog is Non-Billable, leave suggestions BLANK**
-
-## Output Worksheets
-
-### Main Report
-- All successfully processed records (18 columns)
-- One row per Month + Employee + Ticket group
-
-### Review Needed
-- Records that could not be automatically processed
-- Reasons: Missing JIRA ticket, Unknown task type, No Client match, etc.
-- Includes: All original Crowdlog fields + reason for review
-
-## Configuration
-
-Optional JSON configuration file:
-
-```json
-{
-  "organization_name": "GDX",
-  "default_status": "In Progress",
-  "task_type_mappings": {
-    "EC Operation Support": "Operations",
-    "Operations": "Operations",
-    "Maintenance": "Maintenance",
-    "Additional Development": "Additional Development"
-  },
-  "billable_mappings": {
-    "Operations": "Billable",
-    "Maintenance": "Billable as Revenue Share",
-    "Additional Development": "Billable as Revenue Share"
-  }
-}
-```
-
-## Testing
-
-Run unit tests:
-```bash
-python -m pytest tests/ -v
-```
-
-## Supported Input Files
-
-- **Crowdlog XLSX**: Export from Crowdlog system
-- **Client XLSX**: JIRA/Client reference file with ticket definitions
-- Both files are read using openpyxl (supports formulas, hyperlinks, etc.)
-
-## Error Handling
-
-The application provides clear, actionable error messages for:
-- Missing input files
-- Invalid XLSX format
-- Missing required columns in Crowdlog file
-- Missing required columns in Client file
-- Empty input files
-- Invalid date formats
-- Non-matching JIRA tickets
-
-## Version History
-
-### Version 1.0 (Current)
-- Initial implementation
-- Crowdlog-to-Client matching by JIRA ticket
-- JIRA ticket extraction from memos using regex
-- Task type normalization (4 known categories)
-- Monthly grouping and aggregation
-- Week number calculation (month-based)
-- Review Needed worksheet for manual processing
-- Non-Billable exception handling
-- Configuration file support
-
-## Future Enhancements (Version 2+)
-
-- Complex status inference rules
-- Additional task type categories
-- Multi-ticket per Crowdlog entry support
-- Partial month processing (weekly reports)
-- Email delivery of reports
-- Database integration for historical tracking
